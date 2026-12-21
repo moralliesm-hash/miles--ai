@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MILES AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 15px;
+  background: radial-gradient(circle at top, #12365e, #020813 70%);
+  color: #eaf7ff;
+  font-family: Arial, sans-serif;
+}
+
+.app {
+  width: 100%;
+  max-width: 520px;
+  min-height: 95vh;
+  margin: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  background: #041022;
+  border: 1px solid #1686c4;
+  border-radius: 22px;
+  box-shadow: 0 0 35px #008cff44;
+}
+
+header { text-align: center; }
+
+h1 {
+  color: #4bd3ff;
+  letter-spacing: 6px;
+}
+
+.status {
+  color: #65e5ff;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.orb {
+  width: 125px;
+  height: 125px;
+  margin: 25px auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d5fbff, #1ba9f0 35%, #07315e 72%);
+  box-shadow: 0 0 25px #00bfff, 0 0 65px #0077ff88;
+  animation: pulse 2.5s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.chat {
+  flex: 1;
+  min-height: 220px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #071426;
+  border: 1px solid #16466c;
+  border-radius: 12px;
+}
+
+.message {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #123e63;
+  text-align: right;
+  margin-left: 25px;
+}
+
+.miles {
+  background: #102b3c;
+  border-left: 3px solid #29caff;
+  margin-right: 25px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #2385bd;
+  background: #081a30;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 14px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.send { background: #087fc2; }
+
+.talk {
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  background: #087d68;
+  font-size: 15px;
+}
+
+.talk.listening { background: #b04a35; }
+
+.clear {
+  margin-top: 10px;
+  background: #26394c;
+  font-size: 12px;
+}
+
+footer {
+  text-align: center;
+  color: #65849d;
+  font-size: 11px;
+  margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <h1>MILES AI</h1>
+  <div class="status" id="status">SYSTEM ONLINE</div>
+</header>
+
+<div class="orb"></div>
+
+<div class="chat" id="chat">
+  <div class="message miles">
+    Good day. I am MILES, your personal digital assistant. How may I help you?
+  </div>
+</div>
+
+<div class="controls">
+  <input id="messageInput" type="text"
+    placeholder="Type a message to MILES...">
+  <button class="send" onclick="sendMessage()">SEND</button>
+</div>
+
+<button class="talk" id="talkButton" onclick="listen()">
+  🎙 TALK TO MILES
+</button>
+
+<button class="clear" onclick="clearChat()">
+  CLEAR CONVERSATION
+</button>
+
+<footer>MILES AI • PERSONAL ASSISTANT</footer>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("messageInput");
+const statusText = document.getElementById("status");
+const talkButton = document.getElementById("talkButton");
+
+function addMessage(text, sender) {
+  const message = document.createElement("div");
+  message.className = "message " + sender;
+  message.textContent = text;
+  chat.appendChild(message);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-GB";
+  speech.rate = 0.88;
+  speech.pitch = 0.85;
+
+  const voices = speechSynthesis.getVoices();
+
+  const preferred = voices.find(v =>
+    /Daniel|George|Ryan|Oliver|Arthur/i.test(v.name) &&
+    v.lang.toLowerCase().startsWith("en")
+  ) || voices.find(v =>
+    v.lang.toLowerCase() === "en-gb"
+  );
+
+  if (preferred) speech.voice = preferred;
+
+  speechSynthesis.speak(speech);
+}
+
+function getReply(message) {
+  const text = message.toLowerCase();
+
+  if (text.includes("hello") || text.includes("hi")) {
+    return "Good day. How may I assist you?";
+  }
+
+  if (text.includes("your name") || text.includes("who are you")) {
+    return "I am MILES, your personal digital assistant.";
+  }
+
+  if (text.includes("how are you")) {
+    return "All systems are operating normally. Thank you for asking.";
+  }
+
+  if (text.includes("time")) {
+    return "The current time is " + new Date().toLocaleTimeString();
+  }
+
+  if (text.includes("date") || text.includes("today")) {
+    return "Today is " + new Date().toLocaleDateString();
+  }
+
+  if (text.includes("joke")) {
+    return "Why did the computer visit the doctor? It had a virus.";
+  }
+
+  if (text.includes("open youtube")) {
+    window.open("https://www.youtube.com", "_blank");
+    return "Opening YouTube.";
+  }
+
+  if (text.includes("open google")) {
+    window.open("https://www.google.com", "_blank");
+    return "Opening Google.";
+  }
+
+  if (text.startsWith("search ")) {
+    const query = message.substring(7);
+    window.open(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(query), "_blank"
+    );
+    return "Searching the web for " + query + ".";
+  }
+
+  return "I understand your request. My basic assistant mode is active. An AI connection is needed for more advanced conversations.";
+}
+
+function sendMessage() {
+  const message = input.value.trim();
+  if (!message) return;
+
+  addMessage(message, "user");
+  input.value = "";
+
+  statusText.textContent = "PROCESSING REQUEST";
+
+  setTimeout(() => {
+    const reply = getReply(message);
+    addMessage(reply, "miles");
+    speak(reply);
+    statusText.textContent = "SYSTEM ONLINE";
+  }, 400);
+}
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+
+function listen() {
+  statusText.textContent = "CHECKING MICROPHONE";
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    addMessage(
+      "Voice recognition is not supported in this browser. Please try Chrome.",
+      "miles"
+    );
+    statusText.textContent = "VOICE NOT SUPPORTED";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-GB";
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    statusText.textContent = "LISTENING...";
+    talkButton.textContent = "🔴 LISTENING...";
+    talkButton.classList.add("listening");
+  };
+
+  recognition.onresult = event => {
+    input.value = event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = event => {
+    statusText.textContent = "MIC ERROR: " + event.error;
+    addMessage("Microphone error: " + event.error, "miles");
+  };
+
+  recognition.onend = () => {
+    talkButton.textContent = "🎙 TALK TO MILES";
+    talkButton.classList.remove("listening");
+  };
+
+  try {
+    recognition.start();
+  } catch (error) {
+    statusText.textContent = "MICROPHONE COULD NOT START";
+  }
+}
+
+function clearChat() {
+  chat.innerHTML = "";
+  addMessage(
+    "Conversation cleared. I am ready for your next command.",
+    "miles"
+  );
+}
+</script>
+
+</body>
+</html>
